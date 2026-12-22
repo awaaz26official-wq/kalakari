@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
-import { getTidbPool, isTidbConfigured } from '@/lib/tidb';
+import { ensureTicketsSchema, getTidbPool, isTidbConfigured } from '@/lib/tidb';
 import { getSessionUser, isRoleAllowed } from '@/lib/auth';
 import type { TicketStatus } from '@/lib/store';
 
@@ -29,8 +29,9 @@ export async function GET() {
   }
 
   const pool = getTidbPool();
+  await ensureTicketsSchema(pool);
   const [rows] = await pool.query<TicketRow[]>(
-    'SELECT id, code, event_id, guest_name, contact, status, used_at, created_at FROM tickets ORDER BY created_at DESC'
+    'SELECT id, code, event_id, guest_name, contact, cnic, persons, status, used_at, created_at FROM tickets ORDER BY created_at DESC'
   );
   return NextResponse.json({ configured: true, tickets: rows });
 }
@@ -128,8 +129,9 @@ export async function PATCH(req: Request) {
       await pool.execute('UPDATE tickets SET status = ? WHERE id = ?', [status, id]);
     }
 
+    await ensureTicketsSchema(pool);
     const [rows] = await pool.query<TicketRow[]>(
-      'SELECT id, code, event_id, guest_name, contact, status, used_at, created_at FROM tickets WHERE id = ? LIMIT 1',
+      'SELECT id, code, event_id, guest_name, contact, cnic, persons, status, used_at, created_at FROM tickets WHERE id = ? LIMIT 1',
       [id]
     );
 

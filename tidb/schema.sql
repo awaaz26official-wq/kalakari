@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   event_id VARCHAR(36) NOT NULL,
   guest_name VARCHAR(255) NOT NULL,
   contact VARCHAR(255) NOT NULL DEFAULT '',
+  cnic VARCHAR(20) NOT NULL DEFAULT '',
+  persons INT NOT NULL DEFAULT 1,
   status ENUM('pending', 'approved', 'used', 'rejected') NOT NULL DEFAULT 'pending',
   used_at TIMESTAMP NULL DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

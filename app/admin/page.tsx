@@ -291,7 +291,8 @@ export default function AdminPage() {
                       <span className={`badge ${ticket.status}`}>{ticket.status}</span>
                     </span>
                     <span className="item-meta">
-                      {ticket.code} · {evt?.name || 'Event'} · {ticket.contact || 'No contact'}
+                      {ticket.code} · {evt?.name || 'Event'} · {ticket.contact || 'No contact'} ·{' '}
+                      {ticket.persons} pax{ticket.cnic ? ` · CNIC ${ticket.cnic}` : ''}
                     </span>
                   </div>
                   <div className="item-actions">

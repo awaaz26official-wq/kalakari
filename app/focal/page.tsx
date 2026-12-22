@@ -78,6 +78,8 @@ export default function FocalPage() {
           event_id: eventId,
           guest_name: guestName.trim(),
           contact: contact.trim(),
+          cnic: cnic.trim(),
+          persons: Number(persons) || 1,
         }),
       });
       const data = (await res.json()) as { ticket?: TicketRecord; error?: string };
@@ -95,6 +97,8 @@ export default function FocalPage() {
 
     setGuestName('');
     setContact('');
+    setCnic('');
+    setPersons('1');
     setMsg({ text: 'Ticket issued (pending admin approval).' });
   };
 
@@ -169,7 +173,8 @@ export default function FocalPage() {
                     {t.guest_name} <span className={`badge ${t.status}`}>{t.status}</span>
                   </span>
                   <span className="item-meta">
-                    {t.code} · {eventMap.get(t.event_id)?.name || 'Event'}
+                    {t.code} · {eventMap.get(t.event_id)?.name || 'Event'} · {t.persons} pax
+                    {t.cnic ? ` · CNIC ${t.cnic}` : ''}
                   </span>
                 </div>
                 <button type="button" className="btn-sm" onClick={() => showQr(t)}>

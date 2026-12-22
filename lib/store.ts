@@ -15,6 +15,8 @@ export interface TicketRecord {
   event_id: string;
   guest_name: string;
   contact: string;
+  cnic: string;
+  persons: number;
   status: TicketStatus;
   created_at: string;
   used_at?: string | null;
@@ -132,6 +134,8 @@ export function addDemoTicket(
   event_id: string,
   guest_name: string,
   contact: string,
+  cnic: string,
+  persons: number,
   status: TicketStatus = 'pending'
 ): TicketRecord {
   const state = readState();
@@ -142,6 +146,8 @@ export function addDemoTicket(
     event_id,
     guest_name: guest_name.trim(),
     contact: contact.trim(),
+    cnic: cnic.trim(),
+    persons,
     status,
     created_at: new Date().toISOString(),
     used_at: null,
