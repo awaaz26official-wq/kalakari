@@ -45,12 +45,17 @@ export default function AdminPage() {
   const [eventMsg, setEventMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [assignMsg, setAssignMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<{ email: string; role: Role } | null>(null);
 
   const loadData = async () => {
     setLoading(true);
     try {
       const meRes = await fetch('/api/auth/me');
-      const me = (await meRes.json()) as { configured?: boolean };
+      const me = (await meRes.json()) as {
+        configured?: boolean;
+        user?: { email: string; role: Role } | null;
+      };
+      setCurrentUser(me.user ?? null);
 
       if (me.configured) {
         setTidbActive(true);
@@ -243,6 +248,10 @@ export default function AdminPage() {
   return (
     <main className="dashboard-page">
       <TopBar title="Admin" />
+
+      <p className="stats-line">
+        Signed in as {currentUser ? `${currentUser.email} (${currentUser.role})` : 'unknown'}
+      </p>
 
       <p className="stats-line">
         {counts.total} tickets: {counts.pending} pending, {counts.approved} approved, {counts.used}{' '}
