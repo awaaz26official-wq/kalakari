@@ -528,3 +528,41 @@ body {
     border-radius: 6px;
   }
 }
+
+/* Auth mode switcher */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: rgba(9, 15, 36, 0.5);
+  border: 1px solid rgba(155, 180, 255, 0.16);
+}
+
+.auth-tab {
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.auth-tab.active {
+  background: rgba(154, 182, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Keep browser-autofilled inputs matching dark glass aesthetic */
+.field-input:-webkit-autofill,
+.field-input:-webkit-autofill:hover,
+.field-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-main);
+  -webkit-box-shadow: 0 0 0 1000px rgba(16, 27, 61, 0.92) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}

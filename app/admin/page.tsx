@@ -16,11 +16,22 @@ import {
   type TicketStatus,
 } from '@/lib/store';
 
+interface ManagedUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: Role;
+  active: boolean;
+  created_at: string;
+}
+
 export default function AdminPage() {
   const [tidbActive, setTidbActive] = useState(false);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [tickets, setTickets] = useState<TicketRecord[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRecord[]>([]);
+  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [userMsg, setUserMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const [eventName, setEventName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -42,18 +53,21 @@ export default function AdminPage() {
 
       if (me.configured) {
         setTidbActive(true);
-        const [evtRes, tktRes, asgRes] = await Promise.all([
+        const [evtRes, tktRes, asgRes, usrRes] = await Promise.all([
           fetch('/api/events'),
           fetch('/api/tickets'),
           fetch('/api/assignments'),
+          fetch('/api/users'),
         ]);
         const evtData = (await evtRes.json()) as { events?: EventRecord[] };
         const tktData = (await tktRes.json()) as { tickets?: TicketRecord[] };
         const asgData = (await asgRes.json()) as { assignments?: AssignmentRecord[] };
+        const usrData = usrRes.ok ? ((await usrRes.json()) as { users?: ManagedUser[] }) : { users: [] };
         const loadedEvents = evtData.events || [];
         setEvents(loadedEvents);
         setTickets(tktData.tickets || []);
         setAssignments(asgData.assignments || []);
+        setUsers(usrData.users || []);
         if (!assignEventId && loadedEvents.length > 0) {
           setAssignEventId(loadedEvents[0].id);
         }
@@ -193,6 +207,22 @@ export default function AdminPage() {
         setTickets((prev) => prev.map((t) => (t.id === id ? updated : t)));
       }
     }
+  };
+
+  const handleUpdateUser = async (id: string, patch: { role?: Role; active?: boolean }) => {
+    setUserMsg(null);
+    const res = await fetch(`/api/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    const data = (await res.json()) as { user?: ManagedUser; error?: string };
+    if (!res.ok || !data.user) {
+      setUserMsg({ text: data.error || 'Could not update user.', isError: true });
+      return;
+    }
+    setUsers((prev) => prev.map((u) => (u.id === id ? data.user! : u)));
+    setUserMsg({ text: `Updated ${data.user.email}.` });
   };
 
   return (
@@ -378,6 +408,56 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+
+      {tidbActive && (
+        <section className="glass-card">
+          <h2 className="card-title">Users</h2>
+          {users.length === 0 ? (
+            <p className="empty-note">No registered users found.</p>
+          ) : (
+            <div className="list-stack">
+              {users.map((u) => (
+                <div className="list-item" key={u.id}>
+                  <div className="item-main">
+                    <span className="item-title">
+                      {u.full_name || u.email}{' '}
+                      <span className={`badge ${u.active ? 'approved' : 'rejected'}`}>
+                        {u.active ? 'active' : 'inactive'}
+                      </span>
+                    </span>
+                    <span className="item-meta">{u.email}</span>
+                  </div>
+                  <div className="item-actions">
+                    <select
+                      className="field-select"
+                      aria-label={`Role for ${u.email}`}
+                      style={{ width: 'auto', padding: '6px 10px', fontSize: '0.82rem' }}
+                      value={u.role}
+                      onChange={(e) => handleUpdateUser(u.id, { role: e.target.value as Role })}
+                    >
+                      <option value="admin">Admin</option>
+                      <option value="focal">Focal</option>
+                      <option value="scanner">Scanner</option>
+                    </select>
+                    <button
+                      type="button"
+                      className={`btn-sm ${u.active ? 'reject' : 'approve'}`}
+                      onClick={() => handleUpdateUser(u.id, { active: !u.active })}
+                    >
+                      {u.active ? 'Disable' : 'Enable'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {userMsg && (
+            <div className={`feedback ${userMsg.isError ? 'error' : 'success'}`}>
+              {userMsg.text}
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

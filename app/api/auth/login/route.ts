@@ -1,10 +1,35 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import type { RowDataPacket } from 'mysql2';
+import type { Pool } from 'mysql2/promise';
 import { getTidbPool, isTidbConfigured } from '@/lib/tidb';
-import { SESSION_COOKIE, signSessionToken, verifyPassword } from '@/lib/auth';
+import { hashPassword, SESSION_COOKIE, signSessionToken, verifyPassword } from '@/lib/auth';
 import type { Role } from '@/lib/store';
 
 export const runtime = 'nodejs';
+
+// Built-in project admin, seeded as a real row so these credentials always work.
+const DEFAULT_ADMIN_EMAIL = 'kalakari@kalakari.com';
+const DEFAULT_ADMIN_PASSWORD = 'kalakari';
+const DEFAULT_ADMIN_NAME = 'Kalakari Admin';
+
+async function ensureDefaultAdmin(pool: Pool): Promise<void> {
+  await pool.execute(
+    `INSERT INTO users (id, email, password_hash, full_name, role, active)
+     VALUES (?, ?, ?, ?, 'admin', TRUE)
+     ON DUPLICATE KEY UPDATE
+       password_hash = VALUES(password_hash),
+       full_name = VALUES(full_name),
+       role = 'admin',
+       active = TRUE`,
+    [
+      crypto.randomUUID(),
+      DEFAULT_ADMIN_EMAIL,
+      hashPassword(DEFAULT_ADMIN_PASSWORD),
+      DEFAULT_ADMIN_NAME,
+    ]
+  );
+}
 
 interface UserRow extends RowDataPacket {
   id: string;
@@ -33,6 +58,12 @@ export async function POST(req: Request) {
     }
 
     const pool = getTidbPool();
+
+    // Ensure the built-in admin exists so the project-name credentials always work.
+    if (email === DEFAULT_ADMIN_EMAIL) {
+      await ensureDefaultAdmin(pool);
+    }
+
     const [rows] = await pool.execute<UserRow[]>(
       'SELECT id, email, password_hash, full_name, role, active FROM users WHERE email = ? LIMIT 1',
       [email]
