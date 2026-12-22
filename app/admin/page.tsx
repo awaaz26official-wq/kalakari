@@ -32,6 +32,7 @@ export default function AdminPage() {
   const [assignments, setAssignments] = useState<AssignmentRecord[]>([]);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [userMsg, setUserMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [ticketMsg, setTicketMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const [eventName, setEventName] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -192,19 +193,33 @@ export default function AdminPage() {
   };
 
   const handleTicketStatus = async (id: string, status: TicketStatus) => {
+    setTicketMsg(null);
     if (tidbActive) {
-      const res = await fetch(`/api/tickets/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      const data = (await res.json()) as { ticket?: TicketRecord };
-      if (!res.ok || !data.ticket) return;
-      setTickets((prev) => prev.map((t) => (t.id === id ? data.ticket! : t)));
+      try {
+        const res = await fetch(`/api/tickets/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        });
+        const data = (await res.json()) as { ticket?: TicketRecord; error?: string };
+        if (!res.ok || !data.ticket) {
+          setTicketMsg({
+            text: data.error || `Could not update ticket (HTTP ${res.status}).`,
+            isError: true,
+          });
+          return;
+        }
+        setTickets((prev) => prev.map((t) => (t.id === id ? data.ticket! : t)));
+        setTicketMsg({ text: `Ticket marked ${status}.` });
+      } catch {
+        setTicketMsg({ text: 'Network error while updating the ticket.', isError: true });
+      }
     } else {
       const updated = updateDemoTicketStatus(id, status);
       if (updated) {
         setTickets((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      } else {
+        setTicketMsg({ text: 'Ticket not found in local demo data.', isError: true });
       }
     }
   };
@@ -290,6 +305,12 @@ export default function AdminPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {ticketMsg && (
+          <div className={`feedback ${ticketMsg.isError ? 'error' : 'success'}`}>
+            {ticketMsg.text}
           </div>
         )}
       </section>
