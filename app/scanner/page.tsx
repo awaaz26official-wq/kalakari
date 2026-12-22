@@ -126,10 +126,10 @@ export default function ScannerPage() {
     }
 
     if (tidbActive) {
-      const res = await fetch(`/api/tickets/${encodeURIComponent(ticket.id)}`, {
+      const res = await fetch('/api/tickets', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'used' }),
+        body: JSON.stringify({ id: ticket.id, status: 'used' }),
       });
       const data = (await res.json()) as { ticket?: TicketRecord; error?: string };
       if (!res.ok || !data.ticket) {

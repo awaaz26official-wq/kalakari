@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import type { RowDataPacket } from 'mysql2';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { getTidbPool, isTidbConfigured } from '@/lib/tidb';
 import { getSessionUser, isRoleAllowed } from '@/lib/auth';
 import type { TicketStatus } from '@/lib/store';
@@ -73,4 +73,75 @@ export async function POST(req: Request) {
   );
 
   return NextResponse.json({ ticket: rows[0] }, { status: 201 });
+}
+
+const VALID_STATUSES: TicketStatus[] = ['pending', 'approved', 'used', 'rejected'];
+
+// Update a ticket's status on the collection route (id passed in the body).
+// The /api/tickets/[id] dynamic sub-route was returning 404 in production, so
+// this reuses the collection path that is known to be routed correctly.
+export async function PATCH(req: Request) {
+  try {
+    if (!isTidbConfigured()) {
+      return NextResponse.json({ error: 'TiDB is not configured.' }, { status: 503 });
+    }
+
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = (await req.json()) as { id?: string; status?: TicketStatus };
+    const id = body.id?.trim();
+    const status = body.status;
+    if (!id || !status || !VALID_STATUSES.includes(status)) {
+      return NextResponse.json(
+        { error: 'A valid ticket id and status are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (status === 'used' && !isRoleAllowed(user.role, ['scanner'])) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (status !== 'used' && user.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Only admins can approve or reject tickets.' },
+        { status: 403 }
+      );
+    }
+
+    const pool = getTidbPool();
+
+    if (status === 'used') {
+      const [result] = await pool.execute<ResultSetHeader>(
+        `UPDATE tickets SET status = 'used', used_at = NOW() WHERE id = ? AND status = 'approved'`,
+        [id]
+      );
+      if (result.affectedRows === 0) {
+        return NextResponse.json(
+          { error: 'Ticket is not approved or was already scanned.' },
+          { status: 409 }
+        );
+      }
+    } else {
+      await pool.execute('UPDATE tickets SET status = ? WHERE id = ?', [status, id]);
+    }
+
+    const [rows] = await pool.query<TicketRow[]>(
+      'SELECT id, code, event_id, guest_name, contact, status, used_at, created_at FROM tickets WHERE id = ? LIMIT 1',
+      [id]
+    );
+
+    if (!rows[0]) {
+      return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ ticket: rows[0] });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Unable to update ticket.' },
+      { status: 500 }
+    );
+  }
 }
