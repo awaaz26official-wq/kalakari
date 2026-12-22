@@ -201,10 +201,10 @@ export default function AdminPage() {
     setTicketMsg(null);
     if (tidbActive) {
       try {
-        const res = await fetch(`/api/tickets/${encodeURIComponent(id)}`, {
+        const res = await fetch('/api/tickets', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ id, status }),
         });
         const raw = await res.text();
         let data: { ticket?: TicketRecord; error?: string } = {};
