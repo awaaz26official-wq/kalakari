@@ -13,6 +13,8 @@ interface TicketRow extends RowDataPacket {
   event_id: string;
   guest_name: string;
   contact: string;
+  cnic: string;
+  persons: number;
   status: TicketStatus;
   used_at: string | null;
   created_at: string;
@@ -50,10 +52,14 @@ export async function POST(req: Request) {
     event_id?: string;
     guest_name?: string;
     contact?: string;
+    cnic?: string;
+    persons?: number | string;
   };
   const event_id = body.event_id?.trim() || '';
   const guest_name = body.guest_name?.trim() || '';
   const contact = body.contact?.trim() || '';
+  const cnic = body.cnic?.trim() || '';
+  const persons = Number(body.persons) > 0 ? Number(body.persons) : 1;
 
   if (!event_id || !guest_name) {
     return NextResponse.json({ error: 'Event and guest name are required.' }, { status: 400 });
@@ -62,14 +68,15 @@ export async function POST(req: Request) {
   const id = crypto.randomUUID();
   const code = `KLK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   const pool = getTidbPool();
+  await ensureTicketsSchema(pool);
   await pool.execute(
-    `INSERT INTO tickets (id, code, event_id, guest_name, contact, status)
-     VALUES (?, ?, ?, ?, ?, 'pending')`,
-    [id, code, event_id, guest_name, contact]
+    `INSERT INTO tickets (id, code, event_id, guest_name, contact, cnic, persons, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
+    [id, code, event_id, guest_name, contact, cnic, persons]
   );
 
   const [rows] = await pool.execute<TicketRow[]>(
-    'SELECT id, code, event_id, guest_name, contact, status, used_at, created_at FROM tickets WHERE id = ? LIMIT 1',
+    'SELECT id, code, event_id, guest_name, contact, cnic, persons, status, used_at, created_at FROM tickets WHERE id = ? LIMIT 1',
     [id]
   );
 

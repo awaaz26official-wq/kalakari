@@ -18,6 +18,8 @@ export default function FocalPage() {
   const [eventId, setEventId] = useState('');
   const [guestName, setGuestName] = useState('');
   const [contact, setContact] = useState('');
+  const [cnic, setCnic] = useState('');
+  const [persons, setPersons] = useState('1');
   const [msg, setMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<TicketRecord | null>(null);
   const [qrUrl, setQrUrl] = useState('');
@@ -90,7 +92,7 @@ export default function FocalPage() {
       setTickets((prev) => [data.ticket!, ...prev]);
       await showQr(data.ticket);
     } else {
-      const created = addDemoTicket(eventId, guestName, contact, 'pending');
+      const created = addDemoTicket(eventId, guestName, contact, cnic, Number(persons) || 1, 'pending');
       setTickets((prev) => [created, ...prev]);
       await showQr(created);
     }
@@ -141,6 +143,21 @@ export default function FocalPage() {
             placeholder="Phone or email"
             value={contact}
             onChange={(e) => setContact(e.target.value)}
+          />
+          <input
+            className="field-input"
+            type="text"
+            placeholder="CNIC (e.g. 42101-1234567-1)"
+            value={cnic}
+            onChange={(e) => setCnic(e.target.value)}
+          />
+          <input
+            className="field-input"
+            type="number"
+            min={1}
+            placeholder="No. of persons"
+            value={persons}
+            onChange={(e) => setPersons(e.target.value)}
           />
           <button type="submit" className="btn-primary" disabled={events.length === 0}>
             Create ticket
