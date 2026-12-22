@@ -206,18 +206,30 @@ export default function AdminPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status }),
         });
-        const data = (await res.json()) as { ticket?: TicketRecord; error?: string };
+        const raw = await res.text();
+        let data: { ticket?: TicketRecord; error?: string } = {};
+        try {
+          data = raw ? (JSON.parse(raw) as typeof data) : {};
+        } catch {
+          /* response was not JSON */
+        }
         if (!res.ok || !data.ticket) {
+          const body = raw ? raw.replace(/\s+/g, ' ').slice(0, 200) : '(empty body)';
           setTicketMsg({
-            text: data.error || `Could not update ticket (HTTP ${res.status}).`,
+            text:
+              data.error ||
+              `Update failed: HTTP ${res.status}${res.redirected ? ' (redirected to ' + res.url + ')' : ''} — ${body}`,
             isError: true,
           });
           return;
         }
         setTickets((prev) => prev.map((t) => (t.id === id ? data.ticket! : t)));
         setTicketMsg({ text: `Ticket marked ${status}.` });
-      } catch {
-        setTicketMsg({ text: 'Network error while updating the ticket.', isError: true });
+      } catch (err) {
+        setTicketMsg({
+          text: `Request failed to send: ${err instanceof Error ? err.message : 'unknown error'}`,
+          isError: true,
+        });
       }
     } else {
       const updated = updateDemoTicketStatus(id, status);
