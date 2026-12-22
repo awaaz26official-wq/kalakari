@@ -18,14 +18,17 @@ function getConnectionConfig() {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) {
     const parsed = new URL(databaseUrl);
+    const database = parsed.pathname.replace(/^\//, '') || 'kalakari';
     return {
-      host: parsed.hostname,
-      port: Number(parsed.port || 4000),
-      user: decodeURIComponent(parsed.username),
-      password: decodeURIComponent(parsed.password),
-      database: parsed.pathname.replace(/^\//, '') || 'test',
-      ssl,
-      multipleStatements: true,
+      database,
+      config: {
+        host: parsed.hostname,
+        port: Number(parsed.port || 4000),
+        user: decodeURIComponent(parsed.username),
+        password: decodeURIComponent(parsed.password),
+        ssl,
+        multipleStatements: true,
+      },
     };
   }
 
@@ -34,14 +37,17 @@ function getConnectionConfig() {
     process.exit(1);
   }
 
+  const database = process.env.TIDB_DATABASE.trim();
   return {
-    host: process.env.TIDB_HOST.trim(),
-    port: Number(process.env.TIDB_PORT || 4000),
-    user: process.env.TIDB_USER.trim(),
-    password: process.env.TIDB_PASSWORD || '',
-    database: process.env.TIDB_DATABASE.trim(),
-    ssl,
-    multipleStatements: true,
+    database,
+    config: {
+      host: process.env.TIDB_HOST.trim(),
+      port: Number(process.env.TIDB_PORT || 4000),
+      user: process.env.TIDB_USER.trim(),
+      password: process.env.TIDB_PASSWORD || '',
+      ssl,
+      multipleStatements: true,
+    },
   };
 }
 
@@ -49,11 +55,20 @@ const [, , adminEmail, adminPassword, adminName = 'Admin'] = process.argv;
 
 const schemaPath = path.join(process.cwd(), 'tidb', 'schema.sql');
 const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+const { database, config } = getConnectionConfig();
 
-const conn = await mysql.createConnection(getConnectionConfig());
+const safeDbName = database.replace(/[^a-zA-Z0-9_]/g, '');
+if (!safeDbName || safeDbName !== database) {
+  console.error(`Invalid database name: ${database}`);
+  process.exit(1);
+}
+
+const conn = await mysql.createConnection(config);
 try {
+  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${safeDbName}\``);
+  await conn.query(`USE \`${safeDbName}\``);
   await conn.query(schemaSql);
-  console.log('TiDB tables created/verified successfully.');
+  console.log(`TiDB database "${safeDbName}" and tables created/verified successfully.`);
 
   if (adminEmail && adminPassword) {
     const id = crypto.randomUUID();
