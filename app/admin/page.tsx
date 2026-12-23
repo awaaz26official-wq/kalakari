@@ -8,6 +8,7 @@ import {
   formatDisplayDate,
   getDemoState,
   removeDemoAssignment,
+  removeDemoTicket,
   updateDemoTicketStatus,
   type AssignmentRecord,
   type EventRecord,
@@ -241,6 +242,40 @@ export default function AdminPage() {
     }
   };
 
+  const handleDeleteTicket = async (id: string) => {
+    setTicketMsg(null);
+    if (tidbActive) {
+      try {
+        const res = await fetch('/api/tickets', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        const raw = await res.text();
+        let data: { deleted?: string; error?: string } = {};
+        try {
+          data = raw ? (JSON.parse(raw) as typeof data) : {};
+        } catch {
+          /* response was not JSON */
+        }
+        if (!res.ok) {
+          setTicketMsg({ text: data.error || `Delete failed: HTTP ${res.status}`, isError: true });
+          return;
+        }
+      } catch (err) {
+        setTicketMsg({
+          text: `Request failed to send: ${err instanceof Error ? err.message : 'unknown error'}`,
+          isError: true,
+        });
+        return;
+      }
+    } else {
+      removeDemoTicket(id);
+    }
+    setTickets((prev) => prev.filter((t) => t.id !== id));
+    setTicketMsg({ text: 'Ticket deleted.' });
+  };
+
   const handleUpdateUser = async (id: string, patch: { role?: Role; active?: boolean }) => {
     setUserMsg(null);
     const res = await fetch(`/api/users/${encodeURIComponent(id)}`, {
@@ -323,6 +358,13 @@ export default function AdminPage() {
                         Reject
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn-sm reject"
+                      onClick={() => handleDeleteTicket(ticket.id)}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               );

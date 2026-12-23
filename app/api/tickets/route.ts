@@ -154,3 +154,40 @@ export async function PATCH(req: Request) {
     );
   }
 }
+
+// Delete a ticket (admin only). The id is passed in the body for the same
+// reason PATCH uses the collection route instead of /api/tickets/[id].
+export async function DELETE(req: Request) {
+  try {
+    if (!isTidbConfigured()) {
+      return NextResponse.json({ error: 'TiDB is not configured.' }, { status: 503 });
+    }
+
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Only admins can delete tickets.' }, { status: 403 });
+    }
+
+    const body = (await req.json()) as { id?: string };
+    const id = body.id?.trim();
+    if (!id) {
+      return NextResponse.json({ error: 'A ticket id is required.' }, { status: 400 });
+    }
+
+    const pool = getTidbPool();
+    const [result] = await pool.execute<ResultSetHeader>('DELETE FROM tickets WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ deleted: id });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Unable to delete ticket.' },
+      { status: 500 }
+    );
+  }
+}

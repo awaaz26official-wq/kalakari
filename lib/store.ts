@@ -173,6 +173,12 @@ export function updateDemoTicketStatus(id: string, status: TicketStatus): Ticket
   return updated;
 }
 
+export function removeDemoTicket(id: string) {
+  const state = readState();
+  state.tickets = state.tickets.filter((t) => t.id !== id);
+  writeState(state);
+}
+
 export function formatDisplayDate(isoDate: string): string {
   if (!isoDate) return '';
   const parts = isoDate.split('-');
