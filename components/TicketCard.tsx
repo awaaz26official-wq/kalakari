@@ -22,6 +22,7 @@ export default function TicketCard({ code, eventId, guestName, status }: TicketC
   const [downloading, setDownloading] = useState(false);
 
   const payload = JSON.stringify(eventId ? { code, event_id: eventId } : { code });
+  const qrLabel = (guestName && guestName.trim()) || code;
 
   useEffect(() => {
     let active = true;
@@ -92,7 +93,7 @@ export default function TicketCard({ code, eventId, guestName, status }: TicketC
       ctx.font = `800 ${Math.max(12, Math.round(boxSize * 0.085))}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(code, boxX + cardW / 2, boxY + boxSize + labelH * 0.42 - pad * 0.4);
+      ctx.fillText(qrLabel, boxX + cardW / 2, boxY + boxSize + labelH * 0.42 - pad * 0.4);
 
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
@@ -122,7 +123,7 @@ export default function TicketCard({ code, eventId, guestName, status }: TicketC
               }}
             >
               <img src={qrDataUrl} alt={`QR code for ${code}`} />
-              <span className="ticket-qr-code-text">{code}</span>
+              <span className="ticket-qr-code-text">{qrLabel}</span>
             </div>
           )}
         </div>
