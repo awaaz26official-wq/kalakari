@@ -11,7 +11,6 @@ export const runtime = 'nodejs';
 // Built-in project accounts, seeded as real rows so these credentials always work.
 const DEFAULT_USERS: { email: string; password: string; name: string; role: Role }[] = [
   { email: 'kalakari@kalakari.com', password: 'kalakari', name: 'Kalakari Admin', role: 'admin' },
-  { email: 'focal@kalakari.com', password: 'kalakari', name: 'Kalakari Focal', role: 'focal' },
   { email: 'scanner@kalakari.com', password: 'kalakari', name: 'Kalakari Scanner', role: 'scanner' },
 ];
 
