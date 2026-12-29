@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 import TopBar from '@/components/TopBar';
 import TicketCard from '@/components/TicketCard';
@@ -26,6 +26,7 @@ export default function ScannerPage() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
+  const processingRef = useRef(false);
 
   const loadData = async () => {
     const meRes = await fetch('/api/auth/me');
@@ -64,6 +65,36 @@ export default function ScannerPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the ticket list in sync with what the admin has issued/approved.
+  const refreshTickets = useCallback(async () => {
+    try {
+      if (!tidbActive) {
+        setTickets(getDemoState().tickets);
+        return;
+      }
+      const res = await fetch('/api/tickets', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { tickets?: TicketRecord[] };
+      const list = data.tickets || [];
+      setTickets(list);
+      setPreviewTicket((prev) => (prev ? list.find((t) => t.id === prev.id) ?? prev : prev));
+    } catch {
+      // ignore refresh errors — the list simply stays as-is
+    }
+  }, [tidbActive]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refreshTickets();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [refreshTickets]);
 
   const verifyCode = async (rawValue: string) => {
     let code = rawValue.trim();
@@ -173,11 +204,16 @@ export default function ScannerPage() {
         undefined,
         videoRef.current,
         async (res) => {
-          if (res) {
+          // The decoder can fire several times for one QR; process only once.
+          if (!res || processingRef.current) return;
+          processingRef.current = true;
+          controlsRef.current?.stop();
+          controlsRef.current = null;
+          setScanning(false);
+          try {
             await verifyCode(res.getText());
-            controlsRef.current?.stop();
-            controlsRef.current = null;
-            setScanning(false);
+          } finally {
+            processingRef.current = false;
           }
         }
       );
@@ -209,24 +245,29 @@ export default function ScannerPage() {
       <section className="glass-card">
         <div className="card-header-row">
           <h2 className="card-title">Ticket pass</h2>
-          {tickets.length > 0 && (
-            <select
-              className="field-select"
-              aria-label="Select ticket to preview"
-              style={{ maxWidth: 260, padding: '8px 12px', fontSize: '0.88rem' }}
-              value={previewTicket?.id || ''}
-              onChange={(e) => {
-                const found = tickets.find((t) => t.id === e.target.value) || null;
-                setPreviewTicket(found);
-              }}
-            >
-              {tickets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.guest_name} ({t.code})
-                </option>
-              ))}
-            </select>
-          )}
+          <div className="item-actions">
+            {tickets.length > 0 && (
+              <select
+                className="field-select"
+                aria-label="Select ticket to preview"
+                style={{ maxWidth: 260, padding: '8px 12px', fontSize: '0.88rem' }}
+                value={previewTicket?.id || ''}
+                onChange={(e) => {
+                  const found = tickets.find((t) => t.id === e.target.value) || null;
+                  setPreviewTicket(found);
+                }}
+              >
+                {tickets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.guest_name} ({t.code})
+                  </option>
+                ))}
+              </select>
+            )}
+            <button type="button" className="btn-sm" onClick={() => void refreshTickets()}>
+              Refresh
+            </button>
+          </div>
         </div>
 
         <TicketCard

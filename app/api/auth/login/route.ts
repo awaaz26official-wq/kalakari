@@ -8,26 +8,26 @@ import type { Role } from '@/lib/store';
 
 export const runtime = 'nodejs';
 
-// Built-in project admin, seeded as a real row so these credentials always work.
-const DEFAULT_ADMIN_EMAIL = 'kalakari@kalakari.com';
-const DEFAULT_ADMIN_PASSWORD = 'kalakari';
-const DEFAULT_ADMIN_NAME = 'Kalakari Admin';
+// Built-in project accounts, seeded as real rows so these credentials always work.
+const DEFAULT_USERS: { email: string; password: string; name: string; role: Role }[] = [
+  { email: 'kalakari@kalakari.com', password: 'kalakari', name: 'Kalakari Admin', role: 'admin' },
+  { email: 'focal@kalakari.com', password: 'kalakari', name: 'Kalakari Focal', role: 'focal' },
+  { email: 'scanner@kalakari.com', password: 'kalakari', name: 'Kalakari Scanner', role: 'scanner' },
+];
 
-async function ensureDefaultAdmin(pool: Pool): Promise<void> {
+async function ensureDefaultUser(
+  pool: Pool,
+  account: (typeof DEFAULT_USERS)[number]
+): Promise<void> {
   await pool.execute(
     `INSERT INTO users (id, email, password_hash, full_name, role, active)
-     VALUES (?, ?, ?, ?, 'admin', TRUE)
+     VALUES (?, ?, ?, ?, ?, TRUE)
      ON DUPLICATE KEY UPDATE
        password_hash = VALUES(password_hash),
        full_name = VALUES(full_name),
-       role = 'admin',
+       role = VALUES(role),
        active = TRUE`,
-    [
-      crypto.randomUUID(),
-      DEFAULT_ADMIN_EMAIL,
-      hashPassword(DEFAULT_ADMIN_PASSWORD),
-      DEFAULT_ADMIN_NAME,
-    ]
+    [crypto.randomUUID(), account.email, hashPassword(account.password), account.name, account.role]
   );
 }
 
@@ -69,9 +69,10 @@ export async function POST(req: Request) {
 
     const pool = getTidbPool();
 
-    // Ensure the built-in admin exists so the project-name credentials always work.
-    if (email === DEFAULT_ADMIN_EMAIL) {
-      await ensureDefaultAdmin(pool);
+    // Ensure the built-in project accounts always exist with their known password.
+    const account = DEFAULT_USERS.find((u) => u.email === email);
+    if (account) {
+      await ensureDefaultUser(pool, account);
     }
 
     const [rows] = await pool.execute<UserRow[]>(

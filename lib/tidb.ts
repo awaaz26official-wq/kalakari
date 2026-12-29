@@ -44,6 +44,8 @@ function buildPoolOptions(): PoolOptions {
       connectionLimit: 5,
       queueLimit: 0,
       dateStrings: true,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000,
     };
   }
 
@@ -58,6 +60,8 @@ function buildPoolOptions(): PoolOptions {
     connectionLimit: 5,
     queueLimit: 0,
     dateStrings: true,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
   };
 }
 

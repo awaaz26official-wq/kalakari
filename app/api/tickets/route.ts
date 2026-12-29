@@ -135,10 +135,27 @@ export async function PATCH(req: Request) {
         [id]
       );
       if (result.affectedRows === 0) {
-        return NextResponse.json(
-          { error: 'Ticket is not approved or was already scanned.' },
-          { status: 409 }
+        const [current] = await pool.execute<TicketRow[]>(
+          'SELECT status FROM tickets WHERE id = ? LIMIT 1',
+          [id]
         );
+        const currentStatus = current[0]?.status;
+        if (!currentStatus) {
+          return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 });
+        }
+        if (currentStatus === 'used') {
+          return NextResponse.json({ error: 'This ticket was already scanned.' }, { status: 409 });
+        }
+        if (currentStatus === 'pending') {
+          return NextResponse.json(
+            { error: 'This ticket is not approved yet. Ask the admin to approve it.' },
+            { status: 409 }
+          );
+        }
+        if (currentStatus === 'rejected') {
+          return NextResponse.json({ error: 'This ticket was rejected.' }, { status: 409 });
+        }
+        return NextResponse.json({ error: 'Ticket could not be scanned.' }, { status: 409 });
       }
     } else {
       await pool.execute('UPDATE tickets SET status = ? WHERE id = ?', [status, id]);
