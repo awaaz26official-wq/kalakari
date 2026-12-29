@@ -73,6 +73,45 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+// Accept larger source images, then downscale/compress them in the browser so the
+// JSON payload stays well under the host request-size limit (Vercel ~4.5MB).
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8MB source image
+const MAX_IMAGE_DIMENSION = 1600; // px on the longest side
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not read image.'));
+    img.src = src;
+  });
+}
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  const original = await readFileAsDataUrl(file);
+  // Animated images and SVGs can't be safely rasterized — keep them as-is.
+  if (file.type === 'image/gif' || file.type === 'image/svg+xml') return original;
+
+  const img = await loadImage(original);
+  const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(img.width, img.height));
+  const targetW = Math.max(1, Math.round(img.width * scale));
+  const targetH = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return original;
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+
+  // WebP keeps transparency and stays small; fall back to JPEG where unsupported.
+  let compressed = canvas.toDataURL('image/webp', 0.85);
+  if (!compressed.startsWith('data:image/webp')) {
+    compressed = canvas.toDataURL('image/jpeg', 0.85);
+  }
+  return compressed.length < original.length ? compressed : original;
+}
+
 export default function AdminPage() {
   const [tidbActive, setTidbActive] = useState(false);
   const [events, setEvents] = useState<EventRecord[]>([]);
@@ -208,11 +247,17 @@ export default function AdminPage() {
     field: 'poster' | 'ticketDesign'
   ) => {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setEventMsg({ text: 'Images must be smaller than 2MB.', isError: true });
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setEventMsg({ text: 'Images must be smaller than 8MB.', isError: true });
       return;
     }
-    const dataUrl = await readFileAsDataUrl(file);
+    let dataUrl: string;
+    try {
+      dataUrl = await compressImageToDataUrl(file);
+    } catch {
+      setEventMsg({ text: 'Could not read that image. Try a different file.', isError: true });
+      return;
+    }
     if (field === 'poster') {
       updateForm({ poster: dataUrl });
       setPosterName(file.name);
