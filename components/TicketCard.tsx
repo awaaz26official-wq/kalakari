@@ -18,7 +18,7 @@ interface TicketCardProps {
 // border around the ticket). Only used when no custom design is supplied.
 const QR_BOX = {
   centerX: 0.85,  // left / right
-  topY: 0.36,     // upar / neeche
+  topY: 0.42,     // upar / neeche
   widthPct: 0.12, // size
 };
 
