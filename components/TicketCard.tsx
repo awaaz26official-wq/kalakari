@@ -18,9 +18,9 @@ interface TicketCardProps {
 // Exact layout ratios on the bundled /ticket-bg.jpg (16:9 image with a light gray
 // border around the ticket). Only used when no custom design is supplied.
 const QR_BOX = {
-  centerX: 1.5,  // left / right
-  topY: 1.24,     // upar / neeche
-  widthPct: 1.9, // size
+  centerX: 0.20,  // left / right
+  topY: 0.10,     // upar / neeche
+  widthPct: 0.3, // size
 };
 
 export default function TicketCard({ code, ticketNo, eventId, guestName, status, designUrl }: TicketCardProps) {
