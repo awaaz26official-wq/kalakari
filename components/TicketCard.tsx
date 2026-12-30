@@ -24,9 +24,9 @@ const QR_BOX = {
 
 // QR position on an uploaded (custom) design.
 const CUSTOM_QR = {
-  centerX: 0.85,  // kam = left, zyada = right
-  topY: 0.22,     // kam = upar, zyada = neeche
-  widthPct: 0.12, // size
+  centerX: 0.84,
+  topY: 0.33,
+  widthPct: 0.11,
 };
 
 export default function TicketCard({ code, ticketNo, eventId, guestName, status, designUrl }: TicketCardProps) {
