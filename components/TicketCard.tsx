@@ -18,14 +18,14 @@ interface TicketCardProps {
 // border around the ticket). Only used when no custom design is supplied.
 const QR_BOX = {
   centerX: 0.85,  // left / right
-  topY: 0.42,     // upar / neeche
+  topY: 0.36,     // upar / neeche
   widthPct: 0.12, // size
 };
 
 // QR position on an uploaded (custom) design.
 const CUSTOM_QR = {
   centerX: 0.85,  // kam = left, zyada = right
-  topY: 0.16,     // kam = upar, zyada = neeche
+  topY: 0.22,     // kam = upar, zyada = neeche
   widthPct: 0.12, // size
 };
 
