@@ -26,7 +26,7 @@ const QR_BOX = {
 const CUSTOM_QR = {
   centerX: 0.84,
   topY: 0.33,
-  widthPct: 0.11,
+  widthPct: 0.15,
 };
 
 export default function TicketCard({ code, ticketNo, eventId, guestName, status, designUrl }: TicketCardProps) {
