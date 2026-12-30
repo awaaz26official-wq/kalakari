@@ -242,41 +242,7 @@ export default function ScannerPage() {
     <main className="dashboard-page wide">
       <TopBar title="Scanner" />
 
-      <section className="glass-card">
-        <div className="card-header-row">
-          <h2 className="card-title">Ticket pass</h2>
-          <div className="item-actions">
-            {tickets.length > 0 && (
-              <select
-                className="field-select"
-                aria-label="Select ticket to preview"
-                style={{ maxWidth: 260, padding: '8px 12px', fontSize: '0.88rem' }}
-                value={previewTicket?.id || ''}
-                onChange={(e) => {
-                  const found = tickets.find((t) => t.id === e.target.value) || null;
-                  setPreviewTicket(found);
-                }}
-              >
-                {tickets.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.guest_name} ({t.code})
-                  </option>
-                ))}
-              </select>
-            )}
-            <button type="button" className="btn-sm" onClick={() => void refreshTickets()}>
-              Refresh
-            </button>
-          </div>
-        </div>
-
-        <TicketCard
-          code={activeCode}
-          eventId={activeEventId}
-          guestName={previewTicket?.guest_name || 'HIKE X Scavenger Hunt (Preview)'}
-          status={previewTicket?.status}
-        />
-      </section>
+     
 
       <section className="glass-card">
         <h2 className="card-title">Verify ticket</h2>
